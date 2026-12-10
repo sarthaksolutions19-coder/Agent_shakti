@@ -1,6 +1,6 @@
 # Shakti Creation – Online SEO Dashboard: Setup Guide
 
-When this is done you open **one web address** (for example `https://shakticreation.duckdns.org`) from any
+When this is done you open **one web address** `https://seo.shakti.solutions` from any
 laptop or phone, log in with your user ID and password, and do the whole SEO there. Your PC can be off.
 
 Time needed: about 1–1.5 hours, once. Monthly cost: about **$5–6 server + ~$1–2 AI** (5–10 short videos).
@@ -18,10 +18,20 @@ Time needed: about 1–1.5 hours, once. Monthly cost: about **$5–6 server + ~$
 3. **Networking** tab → **Create static IP** → attach it to the instance. Write down the IP.
 4. Same tab → **IPv4 firewall** → add rule **HTTPS (443)**. (SSH 22 and HTTP 80 are already open.)
 
-### A2. Free web address (DuckDNS)
-1. Open **duckdns.org**, sign in, add a sub-domain, e.g. `shakticreation`.
-2. Put your static IP in the **current ip** box → **update ip**.
-   Your address is now `shakticreation.duckdns.org`.
+### A2. Point seo.shakti.solutions to the server (GoDaddy)
+1. Open **godaddy.com** → sign in → **My Products** → next to `shakti.solutions` click **DNS**
+   (or **Manage DNS**).
+2. Click **Add New Record** and enter:
+
+   | Type | Name | Value | TTL |
+   |---|---|---|---|
+   | **A** | `seo` | your server's static IP (from A1) | 1 hour (default) |
+
+3. **Save.** Don't change or delete any other records – your website and email on `shakti.solutions`
+   keep working.
+4. Wait 10–30 minutes. To check, in PowerShell on your PC run `nslookup seo.shakti.solutions` – it should
+   show your static IP. Your address is now `seo.shakti.solutions`.
+   (HTTPS gets set up automatically in Part B, step 5, once this record works.)
 
 ### A3. Claude API (pay per use, ~₹100/month for 5 short videos)
 1. Open **console.anthropic.com**, create an account, **Billing → add $5 credit**.
@@ -36,8 +46,8 @@ Time needed: about 1–1.5 hours, once. Monthly cost: about **$5–6 server + ~$
    your email. Then on **Audience** click **Publish app** (status “In production”). If you leave it in
    “Testing”, the permission stops working every 7 days.
 4. **Credentials → Create credentials → OAuth client ID → Web application.**
-   Under **Authorized redirect URIs** add exactly: `https://shakticreation.duckdns.org/` (your address,
-   with the ending `/`). Create, and copy the **Client ID** and **Client secret**.
+   Under **Authorized redirect URIs** add exactly: `https://seo.shakti.solutions/`
+   (with the ending `/`). Create, and copy the **Client ID** and **Client secret**.
 
 ### A5. Email notifications (Gmail)
 1. Google Account → **Security → 2-Step Verification** (turn on if off) → **App passwords**.
@@ -63,7 +73,7 @@ Time needed: about 1–1.5 hours, once. Monthly cost: about **$5–6 server + ~$
    cp .env.example .env
    nano .env
    ```
-   Fill in: `DOMAIN`, `PUBLIC_URL`, `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+   `DOMAIN` and `PUBLIC_URL` are already set to `seo.shakti.solutions`. Fill in: `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
    `SMTP_USER` (your Gmail), `SMTP_PASSWORD` (the app password), `NOTIFY_EMAIL_TO`.
    Save with **Ctrl+O, Enter, Ctrl+X**.
 5. Start it:
@@ -74,7 +84,7 @@ Time needed: about 1–1.5 hours, once. Monthly cost: about **$5–6 server + ~$
    ```bash
    sudo docker compose exec app python dashboard_users.py add shakti
    ```
-7. Open `https://shakticreation.duckdns.org` → log in → **⚙️ Settings → Connect YouTube** → choose the
+7. Open `https://seo.shakti.solutions` → log in → **⚙️ Settings → Connect YouTube** → choose the
    Shakti Creation channel. Google shows “Google hasn't verified this app” – it is your own app, so click
    **Advanced → Go to Shakti Creation SEO → Allow**.
 8. **Settings → Send a test email** to check notifications.
