@@ -1,5 +1,1 @@
-streamlit>=1.40
-anthropic>=2.19
-google-api-python-client>=2.0
-google-auth-oauthlib>=1.2
 yt-dlp

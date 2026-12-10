@@ -15,7 +15,6 @@ Commands:
   use-version <video_id> <version>       bring back an earlier version from history and rebuild it
 """
 import json
-import os
 import re
 import shutil
 import sys
@@ -25,18 +24,16 @@ import urllib.request
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from notify import notify
 
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
-    except Exception:  # imported by the web app, where stdout may differ
+    except Exception:
         pass
 
 ROOT = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("SEO_DATA_DIR", ROOT))  # server keeps data in a volume
-WORK = DATA / "work"
-GLOSSARY = DATA / "glossary.json"
+WORK = ROOT / "work"
+GLOSSARY = ROOT / "glossary.json"
 
 MAX_CHARS = 2500
 TARGET_MIN, TARGET_MAX = 1700, 2000
@@ -175,7 +172,6 @@ def cmd_fetch(url):
     print(f"Links     : {len(links)} kept safe in links.json")
     print(f"Backup    : {backup}")
     if not lines:
-        notify("attention", "No captions yet", f"{meta['title']}: captions not ready, SEO stopped. Try again later.", vid)
         die("this video has no captions; transcript cannot be extracted. Not guessing the content.")
     raw = "\n".join(f"[{sec_to_ts(t)}] {txt}" for t, txt in lines)
     (d / "transcript_raw.txt").write_text(raw, encoding="utf-8")
@@ -418,8 +414,6 @@ def cmd_verify(vid, saved_file):
                 "version": latest_version(d), "chars": len(final)}
         (d / "live.json").write_text(json.dumps(live, ensure_ascii=False, indent=2), encoding="utf-8")
         (d / "live_description.txt").write_text(final, encoding="utf-8")
-        title = json.loads((d / "meta.json").read_text(encoding="utf-8")).get("title", vid)
-        notify("live", "Live on YouTube", f"{title}: new description is live and verified.", vid)
     else:
         for i, (a, b) in enumerate(zip(final, saved)):
             if a != b:
@@ -427,7 +421,6 @@ def cmd_verify(vid, saved_file):
                 break
         else:
             print(f"FAIL  length differs: final {len(final)}, live {len(saved)}")
-        notify("attention", "Check needed", f"{vid}: live description does not match the saved one.", vid)
         sys.exit(1)
 
 

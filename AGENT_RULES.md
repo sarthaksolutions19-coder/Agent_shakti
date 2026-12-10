@@ -1,7 +1,7 @@
 # YouTube SEO Agent – Shakti Creation (Marathi)
 
 Trigger: the user types **"run my agent for YouTube SEO"** and gives a video link.
-Agent folder: `C:\Users\Shakti\agent shakti`  ·  Python: `yt_seo_agent.py`  ·  Per-video files: `work\<video_id>\`
+Agent folder: `C:\Users\Shakti\agent shakti\SEO`  ·  Python: `yt_seo_agent.py`  ·  Per-video files: `work\<video_id>\`
 
 These rules are permanent. Do not change any rule without asking the user first.
 
@@ -102,34 +102,14 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
 - Never sign in or handle credentials; the user does that.
 - If information is missing or unclear, ask the user before starting.
 
-## 10. Dashboard, versions and revert
-- Dashboard: double-click `start_dashboard.bat` (or `python -m streamlit run dashboard.py`). It never changes YouTube itself.
-- Login required. Users are made by the user only: `python dashboard_users.py add <user_id>` (password typed by
-  the user, stored as a salted hash in `users.json`). Claude never creates, reads or types a user's password.
-- Notifications (`notify.py`): Windows pop-up on the main PC + dashboard bell. Sent when a video goes live
-  (verify passed), when a check needs attention, when captions are missing, and when the dashboard asks for a change.
+## 10. Versions and revert
 - Every successful `build` saves a version in `work\<id>\history\<timestamp>\` (draft + description).
-  `use-version <id> <version>` brings an earlier one back. `verify` records what is live in `live.json`.
-- Dashboard buttons write `work\<id>\pending_action.json`:
-  - `update` – put `final_description.txt` and the draft's tags on YouTube.
-  - `restore_original` – put `original_description.txt` and the tags in `original_meta.json` back exactly.
-  - `improve` – the user's note says what to improve; follow it within all rules, rebuild, then update.
-- When the user says **"apply dashboard changes"**: find every `pending_action.json`, do each one in YouTube Studio
-  (Description and Tags only, same safety rules), verify, then delete that `pending_action.json` and report.
+- `use-version <id> <version>` brings an earlier one back and rebuilds it; then update it in YouTube Studio.
+- `restore <id>` prints the original description; to go back to the original, paste it and the tags from
+  `original_meta.json` in YouTube Studio (Description and Tags only), then `verify`.
+- `verify` records what is live in `live.json`.
 
-## 11. Online dashboard mode (cloud server, approved)
-- Runs on a small cloud server: `web_app.py` (Streamlit) behind Caddy (HTTPS). Login with user ID + password.
-- Reads and updates videos through the official **YouTube Data API** (owner connects once in Settings).
-  Only Description and Tags are changed; title, category and languages are re-sent unchanged; no thumbnail code.
-- Claude API (`ai_writer.py`, model `claude-opus-5-5`, server-side refusal fallback on) does the harness work:
-  caption corrections, seed phrases, draft.json, quality check. Python still does every rule check.
-- No second transcript source online (no "Show transcript" panel), so unclear words stay `[अस्पष्ट]`-style
-  "unclear" and are never used.
-- **Update mode online: show me first.** Nothing reaches YouTube until the owner clicks **Approve & publish**.
-  Revert to original and earlier versions are available in the dashboard.
-- Notifications online: dashboard bell + email (SMTP settings in the server `.env`).
-
-## 12. draft.json format
+## 11. draft.json format
 ```json
 {
   "suggested_title": "…",

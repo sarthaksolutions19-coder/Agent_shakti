@@ -1,7 +1,2 @@
-.env
-users.json
-youtube_token.json
-oauth_pending.json
-notifications.json
 work/
 __pycache__/
