@@ -1,0 +1,12 @@
+[server]
+# 0.0.0.0 lets your other devices (same Wi-Fi or Tailscale) open the dashboard. Login is always required.
+address = "0.0.0.0"
+port = 8501
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#ea580c"
