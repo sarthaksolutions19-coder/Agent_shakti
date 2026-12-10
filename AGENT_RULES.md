@@ -123,6 +123,10 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
   in English spelling (AI, Shorts, Documentary, Science); search phrases in the forms YouTube's own suggestions
   show people typing – Devanagari ("शनिवारवाडा इतिहास"), Roman ("shaniwar wada chi gosht" / "shaniwar wada ka
   itihas") and English ("shaniwar wada history in marathi" / "... in hindi").
+- **Search languages (owner, 2026-12-10): top searches happen in English and Hindi.** Keyword research always
+  checks English and Hindi searches as well as the video's language (`suggest` does this automatically). The
+  topics line and tags may carry the matching English and Hindi search phrases; the sentences (summary,
+  timestamps) stay in the video's language.
 - Keywords: one short "topics" line (`या व्हिडिओतील विषय:` / Hindi `इस वीडियो के विषय:`) of 4–10 real searched phrases. Never a long keyword list
   (YouTube treats it as spam).
 - Hashtags: 3–5, all matching the video. The first three show above the title.
@@ -193,11 +197,11 @@ PUBLISHED mode: `title` and `thumbnail` must **not** be in the draft (build fail
 ## 12. Trending topics (approved 2026-12-10)
 Trigger: **"find trending topics"**. Purpose: ideas for the owner's NEXT videos.
 1. `python yt_seo_agent.py trends ["extra phrase" ...]` – for every content pillar it collects real YouTube
-   search suggestions (Marathi and Hindi) and this month's most-viewed videos, plus the channel's own video list.
+   search suggestions (Marathi, Hindi and English) and this month's most-viewed videos, plus the channel's own video list.
    Saved in `work\_trends\`.
 2. Claude judges: keep only topics that fit the four pillars and a Marathi or Hindi audience of all ages;
    ignore news, politics and controversy; skip topics the channel already covered (unless a clearly new angle).
-3. Report 5–10 video ideas (Marathi and Hindi; mark each idea **Marathi** or **Hindi** – the language its
-   searches came from): working title, why it is trending (searches + views as evidence),
+3. Report 5–10 video ideas (Marathi and Hindi; mark which searches it came from: **Marathi**, **Hindi** or **English**;
+   the video itself is made in Marathi or Hindi): working title, why it is trending (searches + views as evidence),
    main search phrases, a short angle/story line, and Short or long video. Facts must be checked before filming;
    never present a guess as fact.

@@ -107,14 +107,14 @@ def extract_links(text):
 
 
 # ---------------------------------------------------------------- fetch
-LANG_NAMES = {"mr": "Marathi", "hi": "Hindi"}
+LANG_NAMES = {"mr": "Marathi", "hi": "Hindi", "en": "English"}
 TOPICS_LABEL = {"mr": "या व्हिडिओतील विषय:", "hi": "इस वीडियो के विषय:"}
 
 
 def video_lang(caption_lang, info):
     """mr or hi: from the caption track that was picked, else YouTube's language field. Default Marathi."""
     for code in ((caption_lang or "").split("-")[0], (info.get("language") or "").split("-")[0]):
-        if code in LANG_NAMES:
+        if code in ("mr", "hi"):  # video languages (owner: Marathi + Hindi)
             return code
     return "mr"
 
@@ -278,11 +278,13 @@ def cmd_suggest(vid, phrases):
     out = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
     lang = json.loads((d / "meta.json").read_text(encoding="utf-8")).get("video_lang", "mr")
     for p in phrases:
-        try:
-            s = yt_suggestions(p, lang)
-        except Exception as e:
-            s = []
-            print(f"  ! {p}: {e}")
+        s = []
+        # Top searches happen in English and Hindi (owner, 2026-12-10): ask in the video's language, Hindi, English.
+        for hl in dict.fromkeys([lang, "hi", "en"]):
+            try:
+                s += [x for x in yt_suggestions(p, hl) if x not in s]
+            except Exception as e:
+                print(f"  ! {p} ({hl}): {e}")
         out[p] = s
         print(f"\n{p}")
         for x in s:
@@ -775,6 +777,12 @@ TREND_SEEDS = {
     "विज्ञान": ["विज्ञान मराठी", "science in marathi", "अवकाश माहिती मराठी"],
 }
 # Hindi searches for the same pillars (owner approved Marathi + Hindi ideas, 2026-12-10).
+TREND_SEEDS_EN = {
+    "इतिहास आणि गडकिल्ले": ["fort history india", "maratha history", "shivaji maharaj history"],
+    "छुपी ठिकाणे आणि जीवनगाथा": ["hidden places in india", "biography in hindi"],
+    "रोचक फॅक्ट्स": ["amazing facts", "unknown facts india"],
+    "विज्ञान": ["science facts", "space facts"],
+}
 TREND_SEEDS_HI = {
     "इतिहास आणि गडकिल्ले": ["किले का इतिहास", "itihas hindi", "मराठा इतिहास"],
     "छुपी ठिकाणे आणि जीवनगाथा": ["रहस्यमय जगह भारत", "जीवनी हिंदी"],
@@ -805,7 +813,7 @@ def _search(ydl, q, n=10):
 def cmd_trends(extra):
     import yt_dlp
     seeds = {k: [(q, "mr") for q in v] + [(q, "hi") for q in TREND_SEEDS_HI.get(k, [])]
-             for k, v in TREND_SEEDS.items()}
+             + [(q, "en") for q in TREND_SEEDS_EN.get(k, [])] for k, v in TREND_SEEDS.items()}
     if extra:
         seeds["तुमचे विषय | extra"] = [(q, "mr") for q in extra]
     flat = {"quiet": True, "extract_flat": True, "skip_download": True, "no_warnings": True, "playlistend": 12}
