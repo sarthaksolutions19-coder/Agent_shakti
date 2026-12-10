@@ -1,10 +1,10 @@
-"""YouTube SEO agent for the Shakti Creation channel (Marathi).
+"""YouTube SEO agent for the Shakti Creation channel (Marathi and Hindi videos).
 
 Python does the exact, repeatable steps; the harness (Claude) does the judgement.
 All rules live in AGENT_RULES.md.
 
 Commands:
-  fetch <video_url>                      video details, backup, links, raw Marathi captions
+  fetch <video_url>                      video details, backup, links, raw captions (Marathi or Hindi)
   suggest <video_id> "<phrase>" ...       real YouTube search suggestions for seed phrases
   correct <video_id>                     apply corrections.json to raw transcript
   check-transcript <video_id>            verify transcript_corrected.txt is a correction, not a rewrite
@@ -107,13 +107,26 @@ def extract_links(text):
 
 
 # ---------------------------------------------------------------- fetch
+LANG_NAMES = {"mr": "Marathi", "hi": "Hindi"}
+TOPICS_LABEL = {"mr": "या व्हिडिओतील विषय:", "hi": "इस वीडियो के विषय:"}
+
+
+def video_lang(caption_lang, info):
+    """mr or hi: from the caption track that was picked, else YouTube's language field. Default Marathi."""
+    for code in ((caption_lang or "").split("-")[0], (info.get("language") or "").split("-")[0]):
+        if code in LANG_NAMES:
+            return code
+    return "mr"
+
+
 def pick_caption_track(info):
     subs = info.get("subtitles") or {}
     auto = info.get("automatic_captions") or {}
-    for key in ["mr", "mr-IN"]:
-        if key in subs:
+    spoken = (info.get("language") or "").split("-")[0]
+    for key in [spoken, "mr", "mr-IN", "hi", "hi-IN"]:
+        if key and key in subs:
             return "manual", key, subs[key]
-    for key in ["mr-orig", "mr"]:
+    for key in [f"{spoken}-orig", "mr-orig", "hi-orig", "mr", "hi"]:  # -orig = the language actually spoken
         if key in auto:
             return "auto", key, auto[key]
     for key, val in auto.items():  # original-language auto track, whatever it is
@@ -166,6 +179,7 @@ def cmd_fetch(url):
         "language": info.get("language"),
         "caption_kind": kind,
         "caption_lang": lang,
+        "video_lang": video_lang(lang, info),
         "availability": info.get("availability"),
         "mode": "new" if info.get("availability") in NEW_MODES else "published",
         "is_short": bool(info.get("duration") and info["duration"] <= 180
@@ -181,6 +195,8 @@ def cmd_fetch(url):
     print(f"Video     : {meta['title']}")
     print(f"Channel   : {meta['channel']}")
     print(f"Duration  : {sec_to_ts(meta['duration'] or 0)}")
+    print(f"Language  : {LANG_NAMES.get(meta['video_lang'], meta['video_lang'])} "
+          f"(write title, description, thumbnail text and tags in this language)")
     print(f"Visibility: {meta['availability']}  ->  MODE: {meta['mode'].upper()}"
           + ("  (title + thumbnail allowed; publish ONLY after owner approval)" if meta["mode"] == "new"
              else "  (description + tags only; title and thumbnail never changed)"))
@@ -247,8 +263,8 @@ def save_frames(d, vid, info):
 
 
 # ---------------------------------------------------------------- suggest
-def yt_suggestions(q):
-    url = ("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=mr&gl=IN&q="
+def yt_suggestions(q, lang="mr"):
+    url = (f"https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl={lang}&gl=IN&q="
            + urllib.parse.quote(q))
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=15) as r:
@@ -260,9 +276,10 @@ def cmd_suggest(vid, phrases):
     d = vdir(vid)
     out_path = d / "suggestions.json"
     out = json.loads(out_path.read_text(encoding="utf-8")) if out_path.exists() else {}
+    lang = json.loads((d / "meta.json").read_text(encoding="utf-8")).get("video_lang", "mr")
     for p in phrases:
         try:
-            s = yt_suggestions(p)
+            s = yt_suggestions(p, lang)
         except Exception as e:
             s = []
             print(f"  ! {p}: {e}")
@@ -328,13 +345,13 @@ def first_line(draft):
     return (draft.get("suggested_title") or draft.get("title") or "").strip()
 
 
-def assemble(draft, links):
+def assemble(draft, links, lang="mr"):
     parts = {
         "suggested_title": first_line(draft),
         "summary": draft["summary"].strip(),
         "links": "\n".join(draft.get("links_block", "\n".join(links)).strip().splitlines()),
         "timestamps": "\n".join(f"{t['time']} {t['label']}".strip() for t in draft["timestamps"]),
-        "topics": draft.get("topics_label", "या व्हिडिओतील विषय:") + " " + ", ".join(draft["topics"]),
+        "topics": draft.get("topics_label", TOPICS_LABEL.get(lang, TOPICS_LABEL["mr"])) + " " + ", ".join(draft["topics"]),
         "hashtags": " ".join(draft["hashtags"]),
     }
     if draft.get("links_heading") and parts["links"]:
@@ -390,6 +407,10 @@ def run_checks(d, draft, desc, meta, links):
     risky = [w for w in RISKY_WORDS if w.lower() in desc.lower() and w.lower() not in orig.lower()]
     add(not risky, "no new earning promises / guarantees / clickbait words" + (f" - {risky}" if risky else ""))
     add(desc.count("#") <= 15, "total # count <= 15 (YouTube ignores all hashtags above 15)")
+    vl = meta.get("video_lang", "mr")
+    if draft.get("language") and draft["language"] != vl:
+        res.append((None, f"draft language '{draft['language']}' differs from the video's spoken language '{vl}' "
+                          "(allowed only for a mixed-language video - check)"))
     tprobs = transcript_problems(d)
     add(not tprobs, "corrected transcript exists and is valid" + (f" - {tprobs}" if tprobs else ""))
     if meta.get("mode") == "new":
@@ -453,8 +474,8 @@ def _fit_pt(lines, box_w_px, box_h_px, px_per_pt):
 
 
 def cmd_thumbnail(vid):
-    """1280x720 thumbnail: video frame + dark fade on the text side + big Marathi text + logo.
-    Built as a one-slide PowerPoint and exported by PowerPoint, so Marathi letters are shaped correctly."""
+    """1280x720 thumbnail: video frame + dark fade on the text side + big Marathi/Hindi text + logo.
+    Built as a one-slide PowerPoint and exported by PowerPoint, so Devanagari letters are shaped correctly."""
     from pptx import Presentation
     from pptx.util import Emu, Pt
     from pptx.dml.color import RGBColor
@@ -537,7 +558,7 @@ def cmd_thumbnail(vid):
         f.name = "Nirmala UI"; f.bold = True; f.size = Pt(pt)
         f.color.rgb = RGBColor(0xFF, 0xD2, 0x3F) if i == hi else RGBColor(0xFF, 0xFF, 0xFF)
         rPr = run._r.get_or_add_rPr()
-        rPr.set("lang", "mr-IN")
+        rPr.set("lang", "hi-IN" if (draft.get("language") or meta.get("video_lang")) == "hi" else "mr-IN")
         # thin dark outline (thick outlines eat into the letters) + soft shadow for contrast on any background
         ln = etree.SubElement(rPr, qn("a:ln"), w=str(int(pt * 12700 * 0.022)))
         etree.SubElement(etree.SubElement(ln, qn("a:solidFill")), qn("a:srgbClr"), val="000000")
@@ -600,7 +621,8 @@ def cmd_build(vid):
     final_path = d / "final_description.txt"
     if final_path.exists():
         final_path.unlink()  # never leave a stale final file after a failed build
-    desc = assemble(draft, links)
+    lang = draft.get("language") or meta.get("video_lang", "mr")
+    desc = assemble(draft, links, lang)
     res = run_checks(d, draft, desc, meta, links)
     if draft.get("tags") is not None:
         res += tag_checks(d, draft)
@@ -752,6 +774,13 @@ TREND_SEEDS = {
     "रोचक फॅक्ट्स": ["marathi facts", "रहस्य मराठी", "रोचक माहिती मराठी"],
     "विज्ञान": ["विज्ञान मराठी", "science in marathi", "अवकाश माहिती मराठी"],
 }
+# Hindi searches for the same pillars (owner approved Marathi + Hindi ideas, 2026-12-10).
+TREND_SEEDS_HI = {
+    "इतिहास आणि गडकिल्ले": ["किले का इतिहास", "itihas hindi", "मराठा इतिहास"],
+    "छुपी ठिकाणे आणि जीवनगाथा": ["रहस्यमय जगह भारत", "जीवनी हिंदी"],
+    "रोचक फॅक्ट्स": ["रोचक तथ्य", "facts in hindi"],
+    "विज्ञान": ["विज्ञान हिंदी", "science in hindi"],
+}
 # YouTube search filter: uploaded THIS MONTH, type video, sorted by VIEW COUNT.
 THIS_MONTH_BY_VIEWS = "CAMSBAgEEAE%3D"
 CHANNEL_VIDEOS = "https://www.youtube.com/@ShaktiCreation-Ai/videos"
@@ -775,23 +804,24 @@ def _search(ydl, q, n=10):
 
 def cmd_trends(extra):
     import yt_dlp
-    seeds = {k: list(v) for k, v in TREND_SEEDS.items()}
+    seeds = {k: [(q, "mr") for q in v] + [(q, "hi") for q in TREND_SEEDS_HI.get(k, [])]
+             for k, v in TREND_SEEDS.items()}
     if extra:
-        seeds["तुमचे विषय | extra"] = extra
+        seeds["तुमचे विषय | extra"] = [(q, "mr") for q in extra]
     flat = {"quiet": True, "extract_flat": True, "skip_download": True, "no_warnings": True, "playlistend": 12}
     report = {"date": datetime.now().strftime("%Y-%m-%d"), "pillars": {}, "own_videos": []}
     with yt_dlp.YoutubeDL(flat) as ydl:
         for pillar, qs in seeds.items():
             print(f"\n=== {pillar}")
             rows = []
-            for q in qs:
+            for q, lang in qs:
                 try:
-                    sug = yt_suggestions(q)
+                    sug = yt_suggestions(q, lang)
                 except Exception:
                     sug = []
                 vids = _search(ydl, q)
-                rows.append({"seed": q, "suggestions": sug, "top_this_month": vids})
-                print(f"\n  [{q}]  searches: {', '.join(sug[:6])}")
+                rows.append({"seed": q, "language": lang, "suggestions": sug, "top_this_month": vids})
+                print(f"\n  [{LANG_NAMES[lang]}: {q}]  searches: {', '.join(sug[:6])}")
                 for v in vids[:5]:
                     print(f"    {v['views'] or 0:>9,} views  {v['minutes']:>5} min  {v['channel']} | {(v['title'] or '')[:70]}")
             report["pillars"][pillar] = rows

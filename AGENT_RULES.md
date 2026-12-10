@@ -1,4 +1,4 @@
-# YouTube SEO Agent – Shakti Creation (Marathi)
+# YouTube SEO Agent – Shakti Creation (Marathi and Hindi videos)
 
 Triggers:
 - **"run my agent for YouTube SEO"** + a video link → SEO for that video (mode decided by its visibility, section 5a).
@@ -11,7 +11,7 @@ These rules are permanent. Do not change any rule without asking the user first.
 
 ## 1. Context
 - Channel: **Shakti Creation** (https://www.youtube.com/@ShaktiCreation-Ai). Owner: **SHAKTI enterprises**.
-- A Marathi knowledge-base channel. Content pillars:
+- A knowledge-base channel; videos are mostly in **Marathi, some in Hindi**. Content pillars:
   1. इतिहास आणि गडकिल्ले – अज्ञात इतिहास, किल्ल्यांचे रहस्यमय पैलू, अनपेक्षित लढ्यांच्या कथा.
   2. छुपी ठिकाणे आणि जीवनगाथा – ऑफबीट पर्यटन स्थळे, इतिहास घडवणाऱ्या थोर व्यक्तींचे प्रेरणादायी प्रसंग.
   3. रोचक फॅक्ट्स आणि मेकिंग – ३० सेकंदांचे फॅक्ट्स (Shorts) आणि AI डॉक्युमेंट्री निर्मितीचा प्रवास.
@@ -27,7 +27,7 @@ When someone searches a topic such as "शनिवारवाडा इति�
 "शिवकर बापूजी तळपदे", the Shakti Creation video that genuinely covers it should appear near the top.
 
 ## 4. Audience
-Marathi-speaking viewers **of all ages** (students, families, elders) from Maharashtra and Marathi speakers
+Marathi-speaking (and, for Hindi videos, Hindi-speaking) viewers **of all ages** (students, families, elders) from Maharashtra and Marathi speakers
 everywhere, who want knowledge in their own language: history, forts, places, great personalities, facts, science.
 
 ## 5a. Two modes (approved 2026-12-10)
@@ -44,7 +44,8 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
 **Python agent (`yt_seo_agent.py`)** – exact, repeatable steps:
 - `fetch <url>`: identify the video, read title/description/tags, back up the old description
   (`original_description.txt`, never overwritten), keep every old link exactly (`links.json`), download raw
-  captions (Marathi first: manual `mr` → auto `mr-orig` → `mr` → original-language auto) into `transcript_raw.txt`.
+  captions (manual track in the spoken language / `mr` / `hi` → auto `<spoken>-orig` → `mr-orig` → `hi-orig`)
+  into `transcript_raw.txt`, and records the video's language (`video_lang`: mr or hi) in `meta.json`.
   If there are no captions it **stops** – never guess the content.
 - `suggest <id> "phrase" ...`: fetch real YouTube search suggestions (hl=mr, gl=IN) for seed phrases.
 - `correct <id>`: apply the harness's `corrections.json` to the whole transcript → `transcript_corrected.txt`,
@@ -77,8 +78,8 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
 1. `python yt_seo_agent.py fetch <url>` – stop if no captions.
 2. Read `transcript_raw.txt` + transcript panel → write `corrections.json` → `python yt_seo_agent.py correct <id>`.
 3. Understand from the corrected transcript what the video really covers.
-4. Keyword research: `python yt_seo_agent.py suggest <id> "phrase1" "phrase2" ...` using Devanagari Marathi,
-   Roman Marathi and English seed phrases; balance the suggestions with what the transcript actually contains.
+4. Keyword research: `python yt_seo_agent.py suggest <id> "phrase1" "phrase2" ...` in the video's language
+   (Devanagari, Roman and English forms; suggestions come in that language); balance the suggestions with what the transcript actually contains.
 5. Write `draft.json` (format below), then `python yt_seo_agent.py build <id>`. Fix and rebuild until all checks pass.
 6. Final quality check (nothing fake, nothing that could harm the channel).
 7. PUBLISHED mode – update **direct**: if every check passes, update in YouTube Studio without waiting, then verify.
@@ -99,7 +100,7 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
 
 ### Thumbnail rules (NEW videos only)
 - 1280×720 JPG under 2 MB, made by `thumbnail` from a real frame of the video (`frames/hd_*.jpg`), brand logo,
-  orange→red brand strip, big Marathi text: **1–3 lines, at most 6 words**, one highlighted line (yellow).
+  orange→red brand strip, big text in the video's language: **1–3 lines, at most 6 words**, one highlighted line (yellow).
 - Text says what the video really shows – no fake claims, no shock words the video does not support, no text over faces.
 - Choose per topic: a real video frame by default; if no frame fits (e.g. the topic needs a scene the video
   does not have), write a ChatGPT image prompt for the owner, who saves the picture as `frames/custom.jpg`;
@@ -113,13 +114,16 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
 - **Fixed order (same as PDF): suggested title → summary → old links → timestamps → topics line → hashtags.**
 - PUBLISHED mode: suggested new title is written **only inside the description** (first line); the real title is
   never changed. NEW mode: the new real title is also the description's first line.
-- Title (NEW mode): ≤ 100 characters, best ≤ 70 (mobile), main searched phrase near the start, Marathi
-  Devanagari with English names in English, no ALL CAPS, no clickbait, nothing the video does not support.
-- Language (SEO-expert decision): sentences in simple, natural **Marathi (Devanagari)**; English names and terms
+- Title (NEW mode): ≤ 100 characters, best ≤ 70 (mobile), main searched phrase near the start, in the
+  video's language (Devanagari) with English names in English, no ALL CAPS, no clickbait, nothing the video does not support.
+- **Language = the video's spoken language (owner decision 2026-12-10).** Marathi video → everything in Marathi;
+  Hindi video → title, description, thumbnail text, hashtags and tags in **Hindi** (topics label
+  `इस वीडियो के विषय:`). A video mixing both: use the main spoken language and set `"language"` in draft.json.
+- Writing style (SEO-expert decision): sentences in simple, natural Marathi or Hindi (Devanagari); English names and terms
   in English spelling (AI, Shorts, Documentary, Science); search phrases in the forms YouTube's own suggestions
-  show people typing – Devanagari Marathi ("शनिवारवाडा इतिहास"), Roman Marathi ("shaniwar wada chi gosht"),
-  and English ("shaniwar wada history in marathi").
-- Keywords: one short "topics" line (`या व्हिडिओतील विषय:`) of 4–10 real searched phrases. Never a long keyword list
+  show people typing – Devanagari ("शनिवारवाडा इतिहास"), Roman ("shaniwar wada chi gosht" / "shaniwar wada ka
+  itihas") and English ("shaniwar wada history in marathi" / "... in hindi").
+- Keywords: one short "topics" line (`या व्हिडिओतील विषय:` / Hindi `इस वीडियो के विषय:`) of 4–10 real searched phrases. Never a long keyword list
   (YouTube treats it as spam).
 - Hashtags: 3–5, all matching the video. The first three show above the title.
 - Old important links (playlists, WhatsApp, Telegram, Instagram, app, others) kept **exactly** as they were;
@@ -157,7 +161,8 @@ everywhere, who want knowledge in their own language: history, forts, places, gr
 ```json
 {
   "suggested_title": "…",
-  "summary": "2–4 short Marathi lines from the corrected transcript",
+  "language": "mr | hi  (optional; default = the video's spoken language)",
+  "summary": "2–4 short lines (video's language) from the corrected transcript",
   "links_heading": "🔗 आमच्याशी जोडले जा:",
   "links_block": "old links block, written exactly (optional; default = every old link on its own line)",
   "timestamps_heading": "⏱️ Timestamps:",
@@ -188,10 +193,11 @@ PUBLISHED mode: `title` and `thumbnail` must **not** be in the draft (build fail
 ## 12. Trending topics (approved 2026-12-10)
 Trigger: **"find trending topics"**. Purpose: ideas for the owner's NEXT videos.
 1. `python yt_seo_agent.py trends ["extra phrase" ...]` – for every content pillar it collects real YouTube
-   search suggestions and this month's most-viewed videos, plus the channel's own video list.
+   search suggestions (Marathi and Hindi) and this month's most-viewed videos, plus the channel's own video list.
    Saved in `work\_trends\`.
-2. Claude judges: keep only topics that fit the four pillars and a Marathi audience of all ages; ignore news,
-   politics, controversy and Hindi-only results; skip topics the channel already covered (unless a clearly new angle).
-3. Report 5–10 video ideas in Marathi: working title, why it is trending (searches + views as evidence),
+2. Claude judges: keep only topics that fit the four pillars and a Marathi or Hindi audience of all ages;
+   ignore news, politics and controversy; skip topics the channel already covered (unless a clearly new angle).
+3. Report 5–10 video ideas (Marathi and Hindi; mark each idea **Marathi** or **Hindi** – the language its
+   searches came from): working title, why it is trending (searches + views as evidence),
    main search phrases, a short angle/story line, and Short or long video. Facts must be checked before filming;
    never present a guess as fact.
